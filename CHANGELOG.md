@@ -9,6 +9,20 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Terraform / HCL support** (`.tf`, `.tfvars`, `.hcl`) — CodeGraph now indexes
+  Terraform configurations. Each top-level block becomes a graph node:
+  `resource`/`data` blocks → `class` (qualified `resource.<type>.<name>` /
+  `data.<type>.<name>`), `module` → `module`, `variable` → `variable`,
+  `output` → `export`, `provider`/`terraform` → `namespace`, and each
+  attribute inside a `locals { ... }` block becomes its own `constant`. The
+  extractor walks attribute expressions to emit references for `var.*`,
+  `local.*`, `data.*.*`, `module.*`, and `<provider_prefix>_<type>.<name>`
+  chains, and records each `module` block's `source` string as an `imports`
+  reference. Grammar vendored from
+  [`@tree-sitter-grammars/tree-sitter-hcl`](https://www.npmjs.com/package/@tree-sitter-grammars/tree-sitter-hcl)
+  (ABI 14).
+
 ### Security
 
 - Closed a path-traversal hole where a symbolic link inside an indexed project that pointed *outside* the project root could make CodeGraph serve that out-of-root file's contents (for example a file under your home directory) to the AI agent. CodeGraph now resolves symlinks when validating file access and refuses to read anything whose real location is outside the project, while still allowing symlinks that stay within it. Thanks @sulthonzh. (#527)

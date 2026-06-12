@@ -89,6 +89,7 @@ export const LANGUAGES = [
   'scala',
   'lua',
   'luau',
+  'terraform',
   'objc',
   'yaml',
   'twig',
