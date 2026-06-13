@@ -9,6 +9,10 @@ and adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixes
+
+- React components written as `const X = forwardRef(...)` or `const X = memo(...)` (and arrow-function components) in `.tsx` / `.jsx` files are now indexed as components, so `codegraph callers` and `codegraph impact` report every place that renders them. Previously these returned "No callers found" even when dozens of files used the component — and they didn't appear in a component search at all — because the React-specific indexing never ran for `.tsx` / `.jsx` files; only function-declared components (`function X() {}`) were tracked. Thanks @Arlandaren. (#841)
+
 
 ## [1.0.0] - 2026-06-12
 
