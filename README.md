@@ -533,7 +533,16 @@ When running as an MCP server, CodeGraph exposes a focused set of four tools —
 | `codegraph_search` | Find symbols by name across the codebase |
 | `codegraph_callers` | Every call site of a function — including where it's registered as a callback — with one section per definition when several share a name |
 
-Four more tools (`codegraph_callees`, `codegraph_impact`, `codegraph_files`, `codegraph_status`) stay fully functional but unlisted by default — measured across eval runs, agents never or rarely picked them, and their information already arrives inline on the four above (explore's blast-radius section, node's dependents note, a symbol's body as its callee list). Re-enable any of them with the `CODEGRAPH_MCP_TOOLS` environment variable (e.g. `CODEGRAPH_MCP_TOOLS=explore,node,search,callers,impact`), or use their CLI equivalents (`codegraph callees` / `impact` / `files` / `status`).
+Four more tools (`codegraph_callees`, `codegraph_impact`, `codegraph_files`, `codegraph_status`) stay fully functional but unlisted by default — measured across eval runs, agents never or rarely picked them, and their information already arrives inline on the four above (explore's blast-radius section, node's dependents note, a symbol's body as its callee list). Re-enable any of them with the `CODEGRAPH_MCP_TOOLS` environment variable, or use their CLI equivalents (`codegraph callees` / `impact` / `files` / `status`).
+
+`CODEGRAPH_MCP_TOOLS` accepts comma-separated short names and three presets:
+
+| Value | Exposed tools |
+|---|---|
+| unset or `default` | `explore,node,search,callers` |
+| `compact` | `explore,node,search` |
+| `full` | every defined MCP tool |
+| custom list | e.g. `explore,node,search,callers,impact` |
 
 In a workspace with no `.codegraph/` index, the server announces itself inactive and lists **no** tools — agents work normally with their built-in tools, and indexing stays your decision.
 

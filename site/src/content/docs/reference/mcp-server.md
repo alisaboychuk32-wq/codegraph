@@ -9,20 +9,25 @@ CodeGraph runs as a [Model Context Protocol](https://modelcontextprotocol.io/) s
 codegraph serve --mcp
 ```
 
-Agents configured by the installer launch this automatically. When a `.codegraph/` index exists, the agent uses the tools below.
+Agents configured by the installer launch this automatically. When a `.codegraph/` index exists, the agent uses the focused default tool set below.
 
 ## Tools
 
 | Tool | Purpose |
 |---|---|
-| `codegraph_search` | Find symbols by name across the codebase |
-| `codegraph_callers` | Find what calls a function |
-| `codegraph_callees` | Find what a function calls |
-| `codegraph_impact` | Analyze what code is affected by changing a symbol |
-| `codegraph_node` | Get details about a specific symbol (optionally with source code) |
 | `codegraph_explore` | Return source for several related symbols grouped by file, plus a relationship map, in one call |
-| `codegraph_files` | Get the indexed file structure (faster than filesystem scanning) |
-| `codegraph_status` | Check index health and statistics |
+| `codegraph_node` | Read one indexed file, or get one symbol's source plus caller/callee trail |
+| `codegraph_search` | Find symbols by name across the codebase |
+| `codegraph_callers` | Find every call site for a function, including callback registrations |
+
+`codegraph_callees`, `codegraph_impact`, `codegraph_files`, and `codegraph_status` remain implemented but are not listed by default. Set `CODEGRAPH_MCP_TOOLS` to change the exposed MCP surface:
+
+| Value | Exposed tools |
+|---|---|
+| unset or `default` | `explore,node,search,callers` |
+| `compact` | `explore,node,search` |
+| `full` | every defined MCP tool |
+| custom list | e.g. `explore,node,search,callers,impact` |
 
 ## How agents should use it
 

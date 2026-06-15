@@ -4,7 +4,7 @@
  * Filtering happens in ListTools (getTools) and is enforced again on execute().
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import { ToolHandler } from '../src/mcp/tools';
+import { getStaticTools, ToolHandler } from '../src/mcp/tools';
 
 const ENV = 'CODEGRAPH_MCP_TOOLS';
 
@@ -16,6 +16,7 @@ describe('CODEGRAPH_MCP_TOOLS allowlist', () => {
   });
 
   const listed = () => new ToolHandler(null).getTools().map(t => t.name).sort();
+  const staticListed = () => getStaticTools().map(t => t.name).sort();
 
   it('exposes the default 4-tool surface when unset', () => {
     delete process.env[ENV];
@@ -50,6 +51,62 @@ describe('CODEGRAPH_MCP_TOOLS allowlist', () => {
     process.env[ENV] = '   ';
     expect(listed()).toHaveLength(4);
     expect(listed()).toContain('codegraph_explore');
+  });
+
+  it('treats separator-only values as unset in both static and live listings', () => {
+    process.env[ENV] = ' , ,, ';
+    expect(listed()).toEqual([
+      'codegraph_callers',
+      'codegraph_explore',
+      'codegraph_node',
+      'codegraph_search',
+    ]);
+    expect(staticListed()).toEqual(listed());
+  });
+
+  it('supports the compact preset', () => {
+    process.env[ENV] = 'compact';
+    expect(listed()).toEqual(['codegraph_explore', 'codegraph_node', 'codegraph_search']);
+    expect(staticListed()).toEqual(listed());
+  });
+
+  it('supports the default preset as an explicit allowlist', async () => {
+    process.env[ENV] = 'default';
+    expect(listed()).toEqual([
+      'codegraph_callers',
+      'codegraph_explore',
+      'codegraph_node',
+      'codegraph_search',
+    ]);
+
+    const res = await new ToolHandler(null).execute('codegraph_impact', {});
+    expect(res.isError).toBe(true);
+    expect(res.content[0].text).toMatch(/disabled via CODEGRAPH_MCP_TOOLS/);
+  });
+
+  it('supports the full preset', () => {
+    process.env[ENV] = 'full';
+    expect(listed()).toEqual([
+      'codegraph_callees',
+      'codegraph_callers',
+      'codegraph_explore',
+      'codegraph_files',
+      'codegraph_impact',
+      'codegraph_node',
+      'codegraph_search',
+      'codegraph_status',
+    ]);
+    expect(staticListed()).toEqual(listed());
+  });
+
+  it('combines presets with explicit tool names', () => {
+    process.env[ENV] = 'compact,callers';
+    expect(listed()).toEqual([
+      'codegraph_callers',
+      'codegraph_explore',
+      'codegraph_node',
+      'codegraph_search',
+    ]);
   });
 
   it('rejects a disabled tool on execute (defense in depth)', async () => {
