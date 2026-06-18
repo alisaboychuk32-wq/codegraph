@@ -45,7 +45,7 @@ typically one to a few calls; a grep/read exploration is dozens.
 ## Tool selection by intent
 
 - **Almost any question — "how does X work", architecture, a bug, "what/where is X", or surveying an area** → \`codegraph_explore\` (PRIMARY — call FIRST; ONE capped call returns the verbatim source of the relevant symbols grouped by file; most often the ONLY call you need)
-- **"How does X reach/become Y? / the flow / the path from X to Y"** → \`codegraph_explore\`, naming the symbols that span the flow (e.g. \`mutateElement renderScene\`) — it surfaces the call path among them, including dynamic-dispatch hops (callbacks, React re-render, JSX children) grep can't follow
+- **"How does X reach/become Y? / the flow / the path from X to Y"** → \`codegraph_explore\`, naming the symbols that span the flow (e.g. \`mutateElement renderScene\`) — it surfaces the call path among them, including dynamic-dispatch hops (callbacks, React re-render, JSX children, ArkUI render/event/builder/state chains) grep can't follow
 - **"What is the symbol named X?" (just its location)** → \`codegraph_search\`
 - **"What calls this?" / "What would changing this break?"** → \`codegraph_callers\` — EVERY call site with file:line, including where a function is **registered as a callback** (passed as an argument, assigned to a function pointer/field, listed in a handler table) — labeled "via callback registration" — so a function with no direct calls is NOT dead if it's wired up somewhere. When several UNRELATED symbols share a name (one \`UserService\` per monorepo app), it reports **one section per definition** (never a merged list) — pass \`file\` to focus the definition you mean. The wider blast radius arrives automatically on \`codegraph_explore\` (its "Blast radius" section) and \`codegraph_node\` (the dependents note)
 - **"What does this call?"** → \`codegraph_node\` with that symbol and \`includeCode: true\` — the body IS the callee list, and the caller/callee trail comes with it
@@ -58,6 +58,27 @@ typically one to a few calls; a grep/read exploration is dozens.
 - **Onboarding / understanding any area**: ONE \`codegraph_explore\` is usually the whole answer. Only follow up — \`codegraph_node\` for a specific symbol — if something is still unclear.
 - **Refactor planning**: \`codegraph_callers\` for the complete call-site list to update; the wider blast radius is already attached to \`codegraph_explore\` / \`codegraph_node\` output.
 - **Debugging a regression**: \`codegraph_callers\` of the suspected symbol; \`codegraph_node\` on anything unexpected that appears.
+
+## ArkUI / HarmonyOS
+
+Codegraph synthesizes ArkUI component relationships that static analysis alone
+misses. These edges carry \`[ArkUI …]\` labels in CLI output and flow through
+\`codegraph_explore\`, \`codegraph_callers\`, \`codegraph_callees\`, and
+\`codegraph_impact\` just like direct calls:
+
+- **Component tree**: \`build()\` renders child components → \`[ArkUI render <Widget>]\`
+- **Event binding**: \`.onClick(this.handler)\` creates an edge from \`build()\` → handler
+- **State dependency**: a handler reading \`this.count\` links to the \`@State count\` property
+- **State chain**: any sibling method in the struct links to \`build()\` (potential re-render)
+- **@Builder**: \`this.myBuilder()\` in \`build()\` links to the \`@Builder\` method
+
+### ArkUI project guidance
+
+- **"What components does this struct render?"** → \`codegraph_callees\` on the struct — the \`[ArkUI render]\` edges show the component tree. One \`codegraph_explore\` with the struct + child names shows the full UI path.
+- **"What happens when a user clicks this button?"** → \`codegraph_callers\` on the handler — the \`[ArkUI Click]\` edge traces back to \`build()\`'s \`.onClick()\`.
+- **"What state drives this UI?"** → \`codegraph_callees\` on the handler → \`[ArkUI @State]\` edges show which reactive properties it reads.
+- **"What would changing this @State property break?"** → \`codegraph_impact\` on the property — it follows the state-dep edges to handlers and the state-chain to \`build()\`.
+- \`.ets\` files are indexed with the \`arkts\` grammar; structs, methods, and state properties are all first-class nodes.
 
 ## Anti-patterns
 
